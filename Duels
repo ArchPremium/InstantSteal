@@ -2,45 +2,49 @@ local item = script.Parent
 local RunService = game:GetService("RunService")
 
 -- Configuration
-local GRAB_DISTANCE = 8 -- How close a player needs to be
-local REGENERATION_TIME = 4 -- Seconds before it reappears
-
+local GRAB_RANGE = 10 -- Increase this if it feels too small
+local COOLDOWN = 3
 local isAvailable = true
 
-local function grab(player)
-    isAvailable = false
-    print(player.Name .. " secured the Brainrot!")
-    
-    -- Visual Feedback
-    item.Transparency = 1
-    item.CanCollide = false
-    
-    -- Logic: Add to player's "Steal" count or Inventory
-    -- (You would call your Leaderboard function here)
-    
-    task.wait(REGENERATION_TIME)
-    
-    -- Reset for next round
-    item.Transparency = 0
-    item.CanCollide = true
-    isAvailable = true
+-- Create a visual "Grab Zone" so you can see it working
+local selection = Instance.new("SelectionSphere")
+selection.Parent = item
+selection.Adornee = item
+selection.Color3 = Color3.fromRGB(0, 255, 255)
+selection.Transparency = 0.8
+
+local function onGrab(player)
+	isAvailable = false
+	print("AUTOMATIC STEAL: " .. player.Name .. " grabbed the Brainrot!")
+	
+	-- Effect: Make it "disappear"
+	item.Transparency = 1
+	selection.Visible = false
+	
+	-- Award points here (e.g. player.leaderstats.Points.Value += 1)
+	
+	task.wait(COOLDOWN)
+	
+	item.Transparency = 0
+	selection.Visible = true
+	isAvailable = true
 end
 
 RunService.Heartbeat:Connect(function()
-    if not isAvailable then return end
-    
-    local players = game.Players:GetPlayers()
-    for _, player in pairs(players) do
-        local character = player.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        
-        if root then
-            local distance = (root.Position - item.Position).Magnitude
-            if distance <= GRAB_DISTANCE then
-                grab(player)
-                break -- Only one person can grab at a time
-            end
-        end
-    end
+	if not isAvailable then return end
+	
+	for _, player in pairs(game.Players:GetPlayers()) do
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		
+		if root then
+			-- Calculate the distance
+			local distance = (root.Position - item.Position).Magnitude
+			
+			if distance <= GRAB_RANGE then
+				onGrab(player)
+				break
+			end
+		end
+	end
 end)
-
