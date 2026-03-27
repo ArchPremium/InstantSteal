@@ -1,0 +1,46 @@
+local item = script.Parent
+local RunService = game:GetService("RunService")
+
+-- Configuration
+local GRAB_DISTANCE = 8 -- How close a player needs to be
+local REGENERATION_TIME = 4 -- Seconds before it reappears
+
+local isAvailable = true
+
+local function grab(player)
+    isAvailable = false
+    print(player.Name .. " secured the Brainrot!")
+    
+    -- Visual Feedback
+    item.Transparency = 1
+    item.CanCollide = false
+    
+    -- Logic: Add to player's "Steal" count or Inventory
+    -- (You would call your Leaderboard function here)
+    
+    task.wait(REGENERATION_TIME)
+    
+    -- Reset for next round
+    item.Transparency = 0
+    item.CanCollide = true
+    isAvailable = true
+end
+
+RunService.Heartbeat:Connect(function()
+    if not isAvailable then return end
+    
+    local players = game.Players:GetPlayers()
+    for _, player in pairs(players) do
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        
+        if root then
+            local distance = (root.Position - item.Position).Magnitude
+            if distance <= GRAB_DISTANCE then
+                grab(player)
+                break -- Only one person can grab at a time
+            end
+        end
+    end
+end)
+
